@@ -1,0 +1,95 @@
+# Local configuration and credentials
+.env
+.env.tmp
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist-info/
+.eggs/
+*.so
+.Python
+build/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.virtenv/
+env.bak/
+venv.bak/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.pytest/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# IDE / editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# OS / temp
+Thumbs.db
+desktop.ini
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Icon?
+._*
+$RECYCLE.BIN/
+Temp/
+TEMP/
+
+# Runtime data: recordings, database, logs, PID
+data/
+recordings/
+*.part.mp4
+
+# Database and log files created at runtime
+*.db
+*.db-wal
+*.db-shm
+surveillance.log
+
+# OS-specific
+hiberfil.sys
+pagefile.sys
+swapfile.sys
+*.tmp

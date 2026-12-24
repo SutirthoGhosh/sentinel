@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070c">
+  <meta name="description" content="Sentinel — local, AI-free motion surveillance. Camera footage never leaves this computer.">
+  <title>Sentinel · Local Motion Surveillance</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Inline icon sprite: same-document <use> references only, no external assets. -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></symbol>
+    <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M10.66 5H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-aperture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="14.31" y1="8" x2="20.05" y2="17.94"/><line x1="9.69" y1="8" x2="21.17" y2="8"/><line x1="7.38" y1="12" x2="13.12" y2="2.06"/><line x1="9.69" y1="16" x2="3.95" y2="6.06"/><line x1="14.31" y1="16" x2="2.83" y2="16"/><line x1="16.62" y1="12" x2="10.88" y2="21.94"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#dashboard" id="brand-home" aria-label="Sentinel dashboard">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-eye"></use></svg></span>
+        <span class="brand-text">
+          <span class="brand-name">Sentinel</span>
+          <span class="brand-sub">Local surveillance</span>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Primary navigation">
+        <button type="button" class="nav-item active" data-view="dashboard" aria-current="page">
+          <svg class="icon"><use href="#i-activity"></use></svg><span>Live monitor</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <svg class="icon"><use href="#i-settings"></use></svg><span>Settings</span>
+        </button>
+      </nav>
+      <div class="topbar-right">
+        <span class="chip chip-ai"><span class="dot"></span>No AI · No cloud</span>
+        <span class="chip chip-local"><span class="dot"></span>Local only</span>
+        <div class="clock" aria-label="Local time"><span id="clock-time">--:--:--</span><span class="clock-date" id="clock-date">—</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="offline-banner" id="offline-banner" role="alert" hidden>
+    <svg class="icon"><use href="#i-wifi-off"></use></svg>
+    <span id="offline-text">Connection to the local server was lost. Reconnecting…</span>
+    <button type="button" class="btn small" id="btn-retry">Retry now</button>
+  </div>
+
+  <main class="shell">
+    <!-- ============================== DASHBOARD ============================== -->
+    <section class="view" id="view-dashboard" aria-labelledby="dashboard-title">
+      <div class="page-heading">
+        <div class="page-heading-main">
+          <span class="kicker">Overview</span>
+          <h1 id="dashboard-title">Live monitor</h1>
+          <div class="headline" id="headline-wrap" data-tone="loading">
+            <span class="headline-dot" id="headline-dot"></span>
+            <span id="headline">Reading local status…</span>
+          </div>
+          <p class="page-sub" id="headline-sub">Everything stays on this computer. No cloud, no AI models.</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn ghost" id="btn-setup-guide">
+            <svg class="icon"><use href="#i-sparkles"></use></svg><span>Setup guide</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="top-grid">
+        <!-- Camera panel -->
+        <article class="card camera-card" id="camera-card" aria-label="Camera preview">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Camera</span>
+              <h2 class="card-title" id="camera-title">Live feed</h2>
+            </div>
+            <span class="pill-soft" id="camera-name-pill">
+              <svg class="icon"><use href="#i-camera"></use></svg><span id="camera-name-text">Waiting for camera</span>
+            </span>
+          </div>
+
+          <div class="camera-stage" id="camera-stage">
+            <img id="live-view" alt="Live camera preview" draggable="false" hidden>
+            <div class="camera-placeholder" id="camera-placeholder"></div>
+            <div class="scanline" aria-hidden="true"></div>
+            <div class="stage-top">
+              <span class="live-badge" id="live-badge"><span class="dot"></span><span id="live-badge-text">OFFLINE</span></span>
+              <span class="motion-badge" id="motion-badge" hidden>
+                <svg class="icon"><use href="#i-zap"></use></svg><span>Motion</span>
+              </span>
+            </div>
+            <div class="stage-bottom">
+              <span class="state-pill" id="state-pill" data-tone="off"><span class="dot"></span><span id="state-pill-text">Connecting…</span></span>
+              <span class="rec-badge" id="rec-badge" hidden><span class="rec-dot"></span><span>REC</span><span id="rec-time">00:00</span></span>
+            </div>
+          </div>
+
+          <div class="camera-footer">
+            <label class="select-wrap" for="camera-select">
+              <svg class="icon select-icon"><use href="#i-camera"></use></svg>
+              <select id="camera-select" class="select" aria-label="Camera device" disabled>
+                <option value="-1">Auto — prefer external USB camera</option>
+              </select>
+              <svg class="icon select-chevron"><use href="#i-chevron-right"></use></svg>
+            </label>
+            <button type="button" class="tool-btn" id="btn-scan" title="Scan for cameras (stop monitoring first)" aria-label="Scan for cameras">
+              <svg class="icon"><use href="#i-refresh"></use></svg>
+            </button>
+            <button type="button" class="tool-btn" id="btn-snapshot" title="Save a snapshot" aria-label="Save a snapshot" disabled>
+              <svg class="icon"><use href="#i-aperture"></use></svg>
+            </button>
+            <button type="button" class="tool-btn" id="btn-fullscreen" title="Fullscreen preview" aria-label="Fullscreen preview" disabled>
+              <svg class="icon"><use href="#i-maximize"></use></svg>
+            </button>
+            <div class="camera-detail" id="camera-detail">Waiting for camera information…</div>
+          </div>
+        </article>
+
+        <!-- Right rail -->
+        <div class="rail">
+          <!-- Control center -->
+          <article class="card control-card" aria-label="Monitoring controls">
+            <div class="card-head">
+              <div>
+                <span class="kicker">Control center</span>
+                <h2 class="card-title">Monitoring</h2>
+              </div>
+              <span class="pill-soft" id="privacy-pill"><svg class="icon"><use href="#i-shield"></use></svg><span>On-device</span></span>
+            </div>
+            <div class="control-body">
+              <button type="button" class="btn-monitor start" id="btn-toggle-monitor" disabled>
+                <svg class="icon"><use href="#i-play"></use></svg><span id="btn-toggle-label">Start monitoring</span>
+              </button>
+              <p class="monitor-hint" id="monitor-hint">Reading status…</p>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title"><svg class="icon"><use href="#i-zap"></use></svg>Motion detection</div>
+                  <div class="toggle-sub" id="motion-toggle-hint">Arms automatically when monitoring starts.</div>
+                </div>
+                <label class="switch" aria-label="Motion detection">
+                  <input type="checkbox" id="motion-toggle" disabled>
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="telemetry">
+                <div class="tile"><div class="tile-label">State</div><div class="tile-value small" id="tile-state">—</div></div>
+                <div class="tile"><div class="tile-label">Moving area</div><div class="tile-value" id="tile-area">0.0%</div></div>
+                <div class="tile"><div class="tile-label">Recording</div><div class="tile-value" id="tile-record">—</div></div>
+                <div class="tile"><div class="tile-label">Cooldown</div><div class="tile-value" id="tile-cooldown">—</div></div>
+              </div>
+
+              <div class="config-summary">
+                <div class="config-chips" id="config-chips"></div>
+                <button type="button" class="link-btn js-goto-settings">Edit recording settings <svg class="icon"><use href="#i-chevron-right"></use></svg></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- System health -->
+          <article class="card health-card" aria-label="System health">
+            <div class="card-head">
+              <div>
+                <span class="kicker">System health</span>
+                <h2 class="card-title">At a glance</h2>
+              </div>
+              <span class="pill-soft" id="health-version-pill">v—</span>
+            </div>
+            <div class="health-list">
+              <div class="health-row">
+                <div class="health-icon"><svg class="icon"><use href="#i-camera"></use></svg></div>
+                <div class="health-text"><div class="health-title">Camera</div><div class="health-sub" id="health-camera-sub">Waiting for status…</div></div>
+                <span class="health-dot" id="health-camera-dot"></span>
+              </div>
+              <div class="health-row">
+                <div class="health-icon"><svg class="icon"><use href="#i-activity"></use></svg></div>
+                <div class="health-text"><div class="health-title">Motion engine</div><div class="health-sub" id="health-detect-sub">Waiting for status…</div></div>
+                <span class="health-dot" id="health-detect-dot"></span>
+              </div>
+              <div class="health-row">
+                <div class="health-icon"><svg class="icon"><use href="#i-film"></use></svg></div>
+                <div class="health-text"><div class="health-title">Video encoder</div><div class="health-sub" id="health-encoder-sub">Waiting for status…</div></div>
+                <span class="health-dot" id="health-encoder-dot"></span>
+              </div>
+              <div class="health-row">
+                <div class="health-icon"><svg class="icon"><use href="#i-send"></use></svg></div>
+                <div class="health-text"><div class="health-title">Telegram alerts</div><div class="health-sub" id="health-telegram-sub">Waiting for status…</div></div>
+                <span class="health-dot" id="health-telegram-dot"></span>
+              </div>
+              <div class="health-row">
+                <div class="health-icon"><svg class="icon"><use href="#i-drive"></use></svg></div>
+                <div class="health-text">
+                  <div class="health-title">Local storage</div>
+                  <div class="health-sub" id="health-storage-sub">Waiting for status…</div>
+                  <div class="meter" role="progressbar" aria-label="Storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="health-storage-meter"><div class="meter-fill" id="health-storage-bar"></div></div>
+                </div>
+                <span class="health-dot" id="health-storage-dot"></span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="mid-grid">
+        <!-- Motion signal -->
+        <article class="card motion-card" aria-label="Motion activity">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Motion signal</span>
+              <h2 class="card-title">Activity over the last minute</h2>
+            </div>
+            <span class="motion-trend" id="motion-trend">Waiting</span>
+          </div>
+          <div class="motion-card-body">
+            <div class="motion-readout">
+              <div class="motion-big"><span id="motion-area-value">0.00</span><small>% of frame moving</small></div>
+            </div>
+            <div class="chart-wrap">
+              <svg id="motion-chart" viewBox="0 0 320 120" preserveAspectRatio="none" role="img" aria-label="Moving area percentage over time">
+                <defs>
+                  <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".38"/><stop offset="65%" stop-color="#818cf8" stop-opacity=".12"/><stop offset="100%" stop-color="#818cf8" stop-opacity="0"/></linearGradient>
+                  <linearGradient id="chart-stroke" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient>
+                </defs>
+                <g class="chart-grid"><line x1="0" y1="16" x2="320" y2="16"/><line x1="0" y1="48" x2="320" y2="48"/><line x1="0" y1="80" x2="320" y2="80"/><line x1="0" y1="112" x2="320" y2="112"/></g>
+                <line id="chart-threshold" class="chart-threshold" x1="0" y1="100" x2="320" y2="100"/>
+                <path id="chart-area" d="" fill="url(#chart-fill)"/>
+                <path id="chart-line" d="" fill="none" stroke="url(#chart-stroke)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="chart-axis"><span>60 s ago</span><span>30 s</span><span>now</span></div>
+            <div class="motion-meta" id="motion-meta"></div>
+          </div>
+        </article>
+
+        <!-- Activity -->
+        <article class="card activity-card" aria-label="Recent activity">
+          <div class="card-head">
+            <div>
+              <span class="kicker">Activity</span>
+              <h2 class="card-title">What happened recently</h2>
+            </div>
+            <span class="pill-soft">Live log</span>
+          </div>
+          <ul class="activity-list" id="activity-list" aria-live="polite"></ul>
+        </article>
+      </div>
+
+      <!-- Recordings library -->
+      <section class="card events-section" aria-labelledby="events-title">
+        <div class="events-head">
+          <div>
+            <span class="kicker">Library</span>
+            <h2 class="card-title" id="events-title">Recordings</h2>
+            <p class="card-sub" id="events-subtitle">Loading recordings…</p>
+          </div>
+          <button type="button" class="btn ghost small" id="btn-refresh-events">
+            <svg class="icon"><use href="#i-refresh"></use></svg><span>Refresh</span>
+          </button>
+        </div>
+        <div class="events-list" id="events-list"></div>
+        <div class="events-empty" id="events-empty" hidden>
+          <div class="empty-orb" aria-hidden="true"><svg class="icon"><use href="#i-aperture"></use></svg></div>
+          <h3>No recordings yet</h3>
+          <p>When motion is detected, the clip appears here with playback, download and Telegram controls.</p>
+        </div>
+        <div class="events-foot" id="events-load-more-wrap" hidden>
+          <button type="button" class="btn ghost" id="btn-load-more">Load more recordings</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================== SETTINGS ============================== -->
+    <section class="view" id="view-settings" aria-labelledby="settings-title" hidden>
+      <div class="page-heading">
+        <div class="page-heading-main">
+          <span class="kicker">Configuration</span>
+          <h1 id="settings-title">Settings</h1>
+          <p class="page-sub">Saved locally to <code class="inline-code">.env</code>. Changes apply immediately; camera changes restart the live stream.</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn ghost" id="btn-open-setup-settings">
+            <svg class="icon"><use href="#i-sparkles"></use></svg><span>Setup guide</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="settings-form" novalidate autocomplete="off">
+        <div class="form-alert error" id="settings-error-banner" role="alert" hidden>
+          <svg class="icon"><use href="#i-alert"></use></svg><span id="settings-error-text"></span>
+        </div>
+        <div class="settings-grid">
+          <div class="settings-col">
+            <article class="card settings-card" aria-labelledby="set-camera-title">
+              <div class="card-head"><div><span class="kicker">Camera</span><h2 class="card-title" id="set-camera-title">Capture device</h2></div></div>
+              <div class="card-body">
+                <div class="field">
+                  <label for="s-camera-index">Camera device</label>
+                  <div class="input-action-row">
+                    <div class="select-flex"><select id="s-camera-index" class="select"></select></div>
+                    <button type="button" class="btn ghost" id="btn-scan-settings" title="Scan for connected cameras">
+                      <svg class="icon"><use href="#i-refresh"></use></svg><span>Scan</span>
+                    </button>
+                  </div>
+                  <span class="field-hint">Auto prefers an external USB camera and falls back to the first working device. Stop monitoring before scanning.</span>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="s-resolution">Resolution</label>
+                    <select id="s-resolution" class="select"></select>
+                  </div>
+                  <div class="field">
+                    <label for="s-camera-fps">Frame rate</label>
+                    <select id="s-camera-fps" class="select"></select>
+                  </div>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Start monitoring at launch</div><div class="toggle-sub">Arm the camera automatically when the local server starts, even if no browser is open.</div></div>
+                  <label class="switch" aria-label="Start monitoring at launch"><input type="checkbox" id="s-auto-start"><span class="switch-track"></span></label>
+                </div>
+                <div class="callout"><svg class="icon"><use href="#i-info"></use></svg><span>Changing the camera, resolution, frame rate or pre-roll while monitoring is active finalizes any clip in progress and restarts the capture device.</span></div>
+              </div>
+            </article>
+
+            <article class="card settings-card" aria-labelledby="set-motion-title">
+              <div class="card-head"><div><span class="kicker">Detection</span><h2 class="card-title" id="set-motion-title">Motion &amp; triggers</h2></div></div>
+              <div class="card-body">
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Motion detection</div><div class="toggle-sub">OpenCV background subtraction (MOG2). No neural network, no training data, no cloud.</div></div>
+                  <label class="switch" aria-label="Motion detection"><input type="checkbox" id="s-motion-enabled"><span class="switch-track"></span></label>
+                </div>
+                <div class="field">
+                  <label for="s-sensitivity">Sensitivity <span class="label-note">1 = calm scenes · 100 = tiny movements</span></label>
+                  <div class="range-row">
+                    <input type="range" id="s-sensitivity" class="range" min="1" max="100" step="1" value="55">
+                    <output id="s-sensitivity-out" class="range-value" for="s-sensitivity">55</output>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="s-min-area">Minimum motion area</label>
+                    <div class="input-affix"><input type="number" id="s-min-area" class="input" min="0.02" max="25" step="0.05" inputmode="decimal"><span class="suffix">% of frame</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="s-confirm-frames">Confirmation frames</label>
+                    <div class="input-affix"><input type="number" id="s-confirm-frames" class="input" min="1" max="10" step="1" inputmode="numeric"><span class="suffix">frames</span></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="s-cooldown">Cooldown after a recording</label>
+                  <div class="input-affix"><input type="number" id="s-cooldown" class="input" min="0" max="600" step="0.5" inputmode="decimal"><span class="suffix">seconds</span></div>
+                  <span class="field-hint">New triggers are ignored during cooldown so one visit does not create a flood of alerts.</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card settings-card" aria-labelledby="set-rec-title">
+              <div class="card-head"><div><span class="kicker">Recording</span><h2 class="card-title" id="set-rec-title">Clip behavior</h2></div></div>
+              <div class="card-body">
+                <div class="field">
+                  <label for="s-pre-roll">Pre-roll buffer</label>
+                  <div class="input-affix"><input type="number" id="s-pre-roll" class="input" min="0" max="10" step="0.5" inputmode="decimal"><span class="suffix">seconds</span></div>
+                  <span class="field-hint">Rolling footage kept in memory so each recording starts a little before the movement happened.</span>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="s-post-motion">Post-motion grace</label>
+                    <div class="input-affix"><input type="number" id="s-post-motion" class="input" min="1" max="120" step="0.5" inputmode="decimal"><span class="suffix">seconds</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="s-max-recording">Maximum clip length</label>
+                    <div class="input-affix"><input type="number" id="s-max-recording" class="input" min="5" max="1800" step="5" inputmode="numeric"><span class="suffix">seconds</span></div>
+                  </div>
+                </div>
+                <div class="callout"><svg class="icon"><use href="#i-info"></use></svg><span>Recording continues while motion is present and for the grace period after it ends. Continuous movement is split into back-to-back clips at the maximum length.</span></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="settings-col">
+            <article class="card settings-card" id="telegram-card" aria-labelledby="set-tg-title">
+              <div class="card-head"><div><span class="kicker">Alerts</span><h2 class="card-title" id="set-tg-title">Telegram notifications</h2></div></div>
+              <div class="card-body">
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Send alerts to Telegram</div><div class="toggle-sub">Each finished recording is uploaded with its date, duration and status.</div></div>
+                  <label class="switch" aria-label="Send Telegram alerts"><input type="checkbox" id="s-telegram-enabled"><span class="switch-track"></span></label>
+                </div>
+                <div class="field">
+                  <label for="s-telegram-token">Bot token <span class="label-note">write-only secret</span></label>
+                  <input type="password" id="s-telegram-token" class="input" autocomplete="new-password" spellcheck="false" placeholder="Paste the token from @BotFather">
+                  <label class="clear-token" id="s-clear-token-wrap" hidden><input type="checkbox" id="s-clear-token" class="checkbox"><span>Remove the stored token when saving</span></label>
+                  <span class="field-hint">Stored only in the local <code class="inline-code">.env</code> file. It is never shown again, logged, or sent back to this page.</span>
+                </div>
+                <div class="field">
+                  <label for="s-telegram-chat">Chat ID</label>
+                  <input type="text" id="s-telegram-chat" class="input" spellcheck="false" placeholder="e.g. 123456789 or -1001234567890">
+                  <span class="field-hint">Send your bot a message first, then use a bot such as @userinfobot to find your numeric chat ID.</span>
+                </div>
+                <div class="inline-actions">
+                  <button type="button" class="btn ghost" id="btn-test-telegram"><svg class="icon"><use href="#i-send"></use></svg><span>Test connection</span></button>
+                  <span class="field-hint">Sends a short test message using the values in this form (or the saved ones if fields are blank).</span>
+                </div>
+                <div class="callout test-result" id="telegram-test-result" role="status" hidden>
+                  <svg class="icon"><use href="#i-info"></use></svg><span id="telegram-test-text"></span>
+                </div>
+                <details class="help-steps">
+                  <summary>How to create a bot and find your chat ID</summary>
+                  <ol>
+                    <li>Open Telegram and start a chat with <code>@BotFather</code>. Send <code>/newbot</code> and follow the prompts.</li>
+                    <li>Copy the token BotFather gives you into the Bot token field above.</li>
+                    <li>Send any message to your new bot, then open <code>@userinfobot</code> to get your numeric chat ID.</li>
+                    <li>Press <strong>Test connection</strong> — the bot should reply with a test message in your chat.</li>
+                  </ol>
+                </details>
+              </div>
+            </article>
+
+            <article class="card settings-card" aria-labelledby="set-storage-title">
+              <div class="card-head"><div><span class="kicker">Storage</span><h2 class="card-title" id="set-storage-title">Retention &amp; disk usage</h2></div></div>
+              <div class="card-body">
+                <div class="storage-box">
+                  <div class="storage-box-head"><span>Recordings space</span><span id="settings-storage-summary">—</span></div>
+                  <div class="meter" role="progressbar" aria-label="Storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="settings-storage-meter"><div class="meter-fill" id="settings-storage-bar"></div></div>
+                  <div class="metric-row"><span>Oldest recording</span><b id="settings-storage-oldest">—</b></div>
+                  <div class="metric-row"><span>Free disk space</span><b id="settings-storage-disk">—</b></div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="s-retention">Retention period</label>
+                    <div class="input-affix"><input type="number" id="s-retention" class="input" min="1" max="365" step="1" inputmode="numeric"><span class="suffix">days</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="s-max-storage">Storage cap</label>
+                    <div class="input-affix"><input type="number" id="s-max-storage" class="input" min="50" max="1000000" step="50" inputmode="numeric"><span class="suffix">MB</span></div>
+                  </div>
+                </div>
+                <span class="field-hint">Expired clips are removed automatically. If total size exceeds the cap, the oldest recordings are deleted first. Active recordings and uploads are never removed.</span>
+                <div class="inline-actions">
+                  <button type="button" class="btn ghost" id="btn-cleanup-now"><svg class="icon"><use href="#i-trash"></use></svg><span>Run cleanup now</span></button>
+                  <span class="field-hint" id="cleanup-hint">Applies saved retention and cap settings.</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card settings-card" aria-labelledby="set-system-title">
+              <div class="card-head"><div><span class="kicker">System</span><h2 class="card-title" id="set-system-title">Local server</h2></div></div>
+              <div class="card-body">
+                <div class="system-list">
+                  <div class="system-row"><span>Video encoder</span><span id="settings-encoder">—</span></div>
+                  <div class="system-row"><span>Dashboard address</span><span id="settings-server">—</span></div>
+                  <div class="system-row"><span>Recordings folder</span><span>recordings/YYYY-MM-DD/</span></div>
+                  <div class="system-row"><span>Application version</span><span id="settings-version">—</span></div>
+                </div>
+                <div class="callout"><svg class="icon"><use href="#i-lock"></use></svg><span>To change the bind address or port, edit <code class="inline-code">SERVER_HOST</code> / <code class="inline-code">SERVER_PORT</code> in <code class="inline-code">.env</code> and restart. Keep the loopback address: the dashboard has no login.</span></div>
+                <div class="inline-actions">
+                  <button type="button" class="btn ghost" id="btn-open-setup-settings-2"><svg class="icon"><use href="#i-sparkles"></use></svg><span>Show setup guide</span></button>
+                  <button type="button" class="btn danger" id="btn-shutdown-server"><svg class="icon"><use href="#i-power"></use></svg><span>Stop local server</span></button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="settings-savebar" role="group" aria-label="Save settings">
+          <div class="savebar-state" id="savebar-state"><span class="dot"></span><span id="savebar-label">All changes saved</span></div>
+          <div class="savebar-actions">
+            <button type="button" class="btn ghost" id="btn-discard-settings">Discard</button>
+            <button type="submit" class="btn primary" id="btn-save-settings"><svg class="icon"><use href="#i-check"></use></svg><span>Save changes</span></button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <footer class="site-footer">
+      <span>Sentinel <span id="footer-version">v1.0.0</span> · AI-free motion detection (OpenCV MOG2) · All footage stays on this device.</span>
+      <span class="footer-sep">Local only · never exposed to the internet</span>
+    </footer>
+  </main>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ============================== PLAYER DIALOG ============================== -->
+  <dialog class="modal player-modal" id="player-dialog" aria-labelledby="player-title">
+    <div class="modal-card player-card">
+      <header class="modal-head">
+        <div class="modal-head-text">
+          <span class="kicker">Recording</span>
+          <h2 id="player-title">Playback</h2>
+          <p class="modal-sub" id="player-sub"></p>
+        </div>
+        <div class="modal-head-actions">
+          <span class="badge" id="player-badge" data-tg="disabled">Telegram</span>
+          <button type="button" class="icon-btn" id="btn-player-close" aria-label="Close player">
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+      </header>
+      <div class="player-stage">
+        <video id="player-video" controls playsinline preload="metadata"></video>
+        <div class="player-error" id="player-error" hidden>
+          <svg class="icon"><use href="#i-alert"></use></svg>
+          <span>The recording could not be played. It may have been removed or is still being finalized.</span>
+        </div>
+      </div>
+      <footer class="modal-foot">
+        <span class="modal-note">Stored locally in <code class="inline-code">recordings/YYYY-MM-DD/</code></span>
+        <div class="modal-foot-actions">
+          <a class="btn ghost" id="btn-player-download" href="#" download>
+            <svg class="icon"><use href="#i-download"></use></svg><span>Download</span>
+          </a>
+          <button type="button" class="btn primary" id="btn-player-close-foot">Close</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ============================== CONFIRM DIALOG ============================== -->
+  <dialog class="modal confirm-modal" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="modal-card confirm-card">
+      <div class="confirm-icon" id="confirm-icon" data-tone="danger">
+        <svg class="icon"><use href="#i-alert"></use></svg>
+      </div>
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn ghost" id="btn-confirm-cancel">Cancel</button>
+        <button type="button" class="btn danger" id="btn-confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============================== SETUP GUIDE DIALOG ============================== -->
+  <dialog class="modal setup-modal" id="setup-dialog" aria-labelledby="setup-title">
+    <div class="modal-card setup-card">
+      <header class="setup-head">
+        <div class="setup-hero" aria-hidden="true"><svg class="icon"><use href="#i-shield"></use></svg></div>
+        <div class="setup-head-text">
+          <span class="kicker">Welcome to Sentinel</span>
+          <h2 id="setup-title">Three quick checks before you leave it watching</h2>
+        </div>
+        <button type="button" class="icon-btn" id="setup-close" aria-label="Close setup guide">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="setup-error" id="setup-error" role="alert" hidden>
+        <svg class="icon"><use href="#i-alert"></use></svg><span id="setup-error-text"></span>
+      </div>
+      <div class="setup-steps">
+        <div class="setup-step" id="setup-step-camera">
+          <div class="setup-step-icon" id="setup-camera-icon" data-tone="idle"><svg class="icon"><use href="#i-camera"></use></svg></div>
+          <div class="setup-step-body">
+            <h3>Camera <span class="chip" id="setup-camera-chip">Checking…</span></h3>
+            <p id="setup-camera-text">Looking for a webcam on this computer…</p>
+            <button type="button" class="link-btn" id="setup-goto-camera">Choose a camera in Settings <svg class="icon"><use href="#i-chevron-right"></use></svg></button>
+          </div>
+        </div>
+        <div class="setup-step" id="setup-step-telegram">
+          <div class="setup-step-icon" id="setup-telegram-icon" data-tone="idle"><svg class="icon"><use href="#i-send"></use></svg></div>
+          <div class="setup-step-body">
+            <h3>Telegram alerts <span class="chip" id="setup-telegram-chip">Optional</span></h3>
+            <p id="setup-telegram-text">Add a bot token and chat ID to receive each recording in Telegram. You can skip this and still record locally.</p>
+            <button type="button" class="link-btn" id="setup-goto-telegram">Open Telegram settings <svg class="icon"><use href="#i-chevron-right"></use></svg></button>
+          </div>
+        </div>
+        <div class="setup-step" id="setup-step-privacy">
+          <div class="setup-step-icon" id="setup-privacy-icon" data-tone="ok"><svg class="icon"><use href="#i-lock"></use></svg></div>
+          <div class="setup-step-body">
+            <h3>Local &amp; private <span class="chip chip-ok" id="setup-privacy-chip">On-device</span></h3>
+            <p id="setup-privacy-text">Sentinel listens only on <code class="inline-code">127.0.0.1</code>, uses classical OpenCV motion detection (no AI models), and keeps every recording on this computer. The only optional outbound traffic is to Telegram when you enable alerts.</p>
+          </div>
+        </div>
+      </div>
+      <footer class="setup-foot">
+        <button type="button" class="btn ghost" id="setup-remind">Remind me later</button>
+        <div class="setup-foot-actions">
+          <button type="button" class="btn ghost" id="setup-open-dashboard">Go to dashboard</button>
+          <button type="button" class="btn primary" id="setup-primary">
+            <svg class="icon"><use href="#i-play"></use></svg><span id="setup-primary-label">Start monitoring</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>
