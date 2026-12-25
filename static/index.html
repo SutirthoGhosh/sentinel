@@ -357,24 +357,27 @@
               <div class="card-head"><div><span class="kicker">Detection</span><h2 class="card-title" id="set-motion-title">Motion &amp; triggers</h2></div></div>
               <div class="card-body">
                 <div class="toggle-row">
-                  <div><div class="toggle-title">Motion detection</div><div class="toggle-sub">OpenCV background subtraction (MOG2). No neural network, no training data, no cloud.</div></div>
+                  <div><div class="toggle-title">Motion detection</div><div class="toggle-sub">OpenCV MOG2 with sun/exposure normalisation and figure-only filtering. No neural network, no cloud.</div></div>
                   <label class="switch" aria-label="Motion detection"><input type="checkbox" id="s-motion-enabled"><span class="switch-track"></span></label>
                 </div>
                 <div class="field">
-                  <label for="s-sensitivity">Sensitivity <span class="label-note">1 = calm scenes · 100 = tiny movements</span></label>
+                  <label for="s-sensitivity">Sensitivity <span class="label-note">1 = calm · 55 = balanced · 100 = subtle pixel changes</span></label>
                   <div class="range-row">
                     <input type="range" id="s-sensitivity" class="range" min="1" max="100" step="1" value="55">
                     <output id="s-sensitivity-out" class="range-value" for="s-sensitivity">55</output>
                   </div>
+                  <span class="field-hint">Outdoors/sunny: around 40 is usually best. Sun patches, shadows, auto-exposure and flicker are rejected before a trigger even at higher sensitivity.</span>
                 </div>
                 <div class="field-row">
                   <div class="field">
                     <label for="s-min-area">Minimum motion area</label>
                     <div class="input-affix"><input type="number" id="s-min-area" class="input" min="0.02" max="25" step="0.05" inputmode="decimal"><span class="suffix">% of frame</span></div>
+                    <span class="field-hint">Only figure-sized blobs count; tiny leaves, glints and noise are ignored.</span>
                   </div>
                   <div class="field">
                     <label for="s-confirm-frames">Confirmation frames</label>
                     <div class="input-affix"><input type="number" id="s-confirm-frames" class="input" min="1" max="10" step="1" inputmode="numeric"><span class="suffix">frames</span></div>
+                    <span class="field-hint">5 is a good outdoor default: needs sustained movement by a person/figure, not a brief flash.</span>
                   </div>
                 </div>
                 <div class="field">

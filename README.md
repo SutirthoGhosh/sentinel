@@ -21,7 +21,7 @@ and gives you a dark, premium dashboard at **http://127.0.0.1:8000**.
 | --- | --- |
 | Camera | Auto-detects devices, prefers an external USB camera in Auto mode, lets you pin a device and pick resolution / frame rate. Single capture thread owns the camera. Graceful disconnect handling and automatic reconnect. |
 | Live preview | MJPEG stream with LIVE / MOTION / REC badges, state pill (idle, motion, recording, cooldown), snapshot button, and a fullscreen preview with an Exit button and `Esc` support. |
-| Motion detection | Real OpenCV MOG2 background subtraction on a 480 px grayscale analysis copy, shadow rejection, morphology cleanup, tiny-speckle filtering, and suppression of whole-frame brightness jumps (lights switching, auto-exposure). Adjustable sensitivity, minimum area, confirmation frames and cooldown. Motion detection can be toggled independently of the live preview. |
+| Motion detection | Real OpenCV MOG2 background subtraction on a 480 px grayscale analysis copy, with **outdoor/sunlight hardening**: robust illumination normalisation (auto-exposure swings, clouds, lights switching), frame-to-frame brightness-jump suppression, shadow rejection, morphology cleanup, and figure/major-movement gates — figure-sized upright blobs only, spatial tracking across frames, sustained frame-to-frame movement, and a texture-preservation guard that rejects sun patches and dappled light. Tiny movements, leaf/glint flicker and static light changes are ignored. Adjustable sensitivity, minimum area, confirmation frames (default 5) and cooldown. Motion detection can be toggled independently of the live preview. |
 | Recording | Starts immediately on motion (with a pre-roll buffer so the seconds before movement are included), keeps recording while motion continues, holds for a post-motion grace period, splits long motion into segments at the maximum clip length, and finalizes clips cleanly when monitoring stops or the server shuts down. |
 | Telegram | Optional video alerts through the Bot API `sendVideo` endpoint with caption `🚨 Motion Detected!`, date/time, duration and status. Built-in "Test connection", automatic retries with backoff for transient failures, no duplicate uploads, per-event status badges, and manual resend from the Recordings list. |
 | Storage | Videos are stored as `recordings/YYYY-MM-DD/motion_HHMMSS.mp4`. Automatic retention (days) and total-size cap cleanup; active recordings and clips mid-upload are never deleted. |
@@ -155,24 +155,46 @@ Notes:
 
 ## How motion detection works
 
-- Frames are downscaled to 480 px wide and converted to grayscale, then fed to OpenCV's
-  `BackgroundSubtractorMOG2` with `detectShadows=True`. Shadow pixels are discarded (threshold 200).
-- The foreground mask is cleaned with an open/close morphological pass, and connected components are
-  measured. A frame counts as motion when the qualifying area reaches **minimum motion area %**.
-- **Sensitivity** maps logarithmically to the MOG2 variance threshold: higher sensitivity = lower threshold
-  = subtler changes count. Default 55.
-- **Confirmation frames** must be above the threshold consecutively before motion is declared (default 2),
-  which suppresses single-frame sensor noise.
-- **Lighting robustness:** whole-frame brightness jumps (mean gray-level change above 18 levels) and
-  global foreground coverage over 65% are treated as lighting/exposure changes and ignored.
+Classic OpenCV only — no neural networks, no training data, no cloud. The pipeline is tuned for
+outdoor cameras hit by sunlight and auto-exposure changes:
+
+- Frames are downscaled to 480 px wide, converted to grayscale, lightly blurred and **illumination
+  normalised**: each frame is affine-normalised (median brightness + inter-quartile contrast) against a
+  very slowly adapting reference. Auto-exposure ramps, passing clouds, white-balance shifts and lights
+  switching therefore produce almost the same normalised image instead of a trigger.
+- Frame-to-frame mean brightness **jumps** (above 18 grey levels) freeze model learning and suppress
+  triggers while the exposure settles. Whole-frame foreground coverage above 65% is also treated as a
+  global lighting change.
+- The normalised frames feed OpenCV's `BackgroundSubtractorMOG2` with `detectShadows=True`; shadow pixels
+  are discarded (threshold 200). The mask is cleaned with open/close morphology (no dilation, so tiny
+  specks cannot inflate into figure-sized blobs).
+- Connected components are kept only if they look like a **person / figure or major moving object**:
+  - at least the configured **minimum motion area %** (default 0.6% of the 480 px analysis frame),
+  - upright figure proportions: height ≥ 7% of frame, width ≥ 2%, aspect ratio 0.6–4.5, fill ≥ 0.35,
+    and no single component covering more than half the frame,
+  - **spatial tracking**: the blob must overlap the previous frame's foreground by at least 5% (random
+    flicker and teleporting light patches fail),
+  - **sustained movement**: at least 4% of the blob's pixels must change by ≥ 5 grey levels since the
+    previous frame (a newly lit static patch is rejected; a walking figure keeps changing every frame),
+  - **texture-preservation guard**: when a textured background patch reappears in the foreground with the
+    same texture just brighter/darker (correlation ≥ 0.88), it is treated as a sun/shadow/lighting change
+    and ignored.
+- **Sensitivity** maps logarithmically to the MOG2 variance threshold: higher sensitivity = lower
+  threshold = subtler changes count. Default 55. For outdoor/sun-exposed cameras around **40** works well
+  because lighting changes are already normalised/filtered.
+- **Confirmation frames** must be qualifying consecutively before motion is declared (default **5**,
+  roughly 0.3–0.5 s of sustained movement). Single-frame flicker, dappled light and passing glints never
+  reach the trigger.
 - After a clip finishes, new triggers are ignored for **cooldown** seconds (default 10) so one visit does
   not flood the library.
 - The motion switch on the dashboard (or `MOTION_ENABLED`) disables triggers without stopping the camera
   or preview; monitoring stays on, status shows *Monitoring without motion detection*, and no clips are
   recorded.
 
-Tuning tips: if a scene with a window or TV causes constant triggers, lower the sensitivity or raise the
-minimum area; for small/far subjects raise sensitivity and lower the minimum area (0.1–0.3%).
+Tuning tips: for a sunny/outdoor camera start with sensitivity **40**, minimum area **0.6%** and
+confirmation frames **5**. If distant people are missed, lower the minimum area slightly (0.3–0.5%) or
+raise sensitivity toward 50; if sun glints or large reflections still trigger, keep sensitivity lower and
+raise confirmation frames before lowering minimum area. Tiny movements are intentionally rejected.
 
 ---
 
@@ -213,9 +235,9 @@ hand require restarting the server. `SERVER_HOST` and `SERVER_PORT` are only rea
 | `CAMERA_FPS` | `20` | Requested capture / recording frame rate. |
 | `AUTO_START` | `true` | Start monitoring automatically when the backend starts. |
 | `MOTION_ENABLED` | `true` | Arm motion detection (also toggled live from the dashboard). |
-| `MOTION_SENSITIVITY` | `55` | 1 (least sensitive) … 100 (most sensitive). |
-| `MOTION_MIN_AREA_PERCENT` | `0.6` | Minimum moving area, % of the 480 px analysis frame (0.02–25). |
-| `MOTION_CONFIRM_FRAMES` | `2` | Consecutive motion frames required (1–10). |
+| `MOTION_SENSITIVITY` | `55` | 1 (least sensitive) … 100 (most sensitive). About `40` suits outdoor/sunny cameras. |
+| `MOTION_MIN_AREA_PERCENT` | `0.6` | Minimum figure-sized moving area, % of the 480 px analysis frame (0.02–25). |
+| `MOTION_CONFIRM_FRAMES` | `5` | Consecutive qualifying figure-movement frames required (1–10). |
 | `MOTION_COOLDOWN_SECONDS` | `10` | Ignore new triggers after a recording finishes (0–600). |
 | `PRE_ROLL_SECONDS` | `3` | Rolling buffer kept before the trigger (0–10). |
 | `POST_MOTION_SECONDS` | `10` | Keep recording this long after motion ends (1–120). |
@@ -241,7 +263,8 @@ The test suite uses `pytest` and needs the dev dependencies (`requirements-dev.t
 ```
 
 Coverage includes configuration and `.env` persistence, token secrecy, motion detection on synthetic
-frames (including lighting-jump rejection), storage retention / cap / active-file protection, the
+frames (static scenes, figure/walking movement, confirmation frames, tiny movements, minimum area,
+sun patches/dappled light/exposure swings), storage retention / cap / active-file protection, the
 recorder (synthetic camera through FFmpeg, frame validity and cleanup), Telegram captions and retry /
 dedup logic against a local mock Bot API server, the full HTTP API (CSRF/Host/security headers, camera
 scan and lock, MJPEG stream, snapshot, events, settings, shutdown) and end-to-end integration runs with a
@@ -263,7 +286,9 @@ app/
   camera.py                    CameraManager: single capture thread, device probing (Auto prefers external),
                                states stopped/connecting/streaming/unavailable, auto-reconnect, FrameHub (latest
                                raw frame + JPEG ring buffer)
-  motion.py                    MotionDetector: MOG2 on 480 px gray, shadows/morphology/lighting-jump filters
+  motion.py                    MotionDetector: MOG2 on 480 px gray with illumination normalisation,
+                               sun/exposure/lighting-jump filters, figure-shape + tracking + continuous
+                               movement gates, texture-preservation sun-patch rejection
   monitor.py                   SurveillanceMonitor: state machine idle → motion → recording → cooldown, pre-roll
                                ring, post-motion grace, max-duration splitting, motion toggle
   recorder.py                  RecordingSession: retimes frames to target fps, pipes to FFmpeg libx264
@@ -340,8 +365,8 @@ All state-changing requests must include the header `X-Requested-With: surveilla
 | Dashboard says *Camera unavailable* | Close other apps using the camera (Teams, Zoom, Camera app), check Windows camera privacy settings, or click *Scan for cameras* after stopping monitoring to see which device is usable. The app retries every few seconds automatically. |
 | Two cameras listed, one marked *unavailable* | Some devices (for example certain virtual or disconnected cameras) cannot be opened. Auto mode picks the first usable device, preferring external USB cameras. |
 | Preview is smooth but dropped frames / low fps | Reduce resolution or frame rate in Settings. DirectShow is used on Windows when available. |
-| Nothing is recorded although people move | Check the Motion detection switch, lower sensitivity or minimum area, watch the *Moving area* readout on the dashboard and the live badge; make sure monitoring is started. |
-| Clips are recorded constantly | A changing light source, screen, or camera auto-exposure can trigger detection. Lower sensitivity, raise minimum area, or steady the lighting. |
+| Nothing is recorded although people move | Check the Motion detection switch; for outdoor/sunny scenes use sensitivity ~40, minimum area 0.6%, confirmation frames 5. For small/distant people lower minimum area to 0.3–0.5%. Watch the *Moving area* readout on the dashboard and the live badge; make sure monitoring is started. |
+| Clips are recorded constantly outdoors | Sun patches, exposure shifts, shadows, dappled light and tiny flicker are filtered automatically, but reflective surfaces or a strongly swaying camera can still move like a figure. Lower sensitivity toward 30–40, keep confirmation frames at 5 or higher, raise minimum area, and avoid pointing the camera at sunlit reflective glass. |
 | Browser cannot play a clip | Check Health → Video encoder. Without FFmpeg the OpenCV fallback produces MP4V files that some browsers do not decode; install FFmpeg or let the bundled `imageio-ffmpeg` binary be used. |
 | Telegram test fails with *chat not found* / *Unauthorized* | Wrong token or chat ID; send a message to the bot first and use the numeric chat ID (negative for groups). |
 | Port 8000 is already in use | Stop the other program or change `SERVER_PORT` in `.env` (restart required). |
@@ -367,7 +392,7 @@ Verified live on this machine:
 - **Telegram:** a real bot token and chat ID were configured in Settings. *Test connection* succeeded,
   finished clips were uploaded through `sendVideo`, and the events list showed *Sent to Telegram* with
   the activity log recording each successful alert.
-- **Tests:** 90 automated tests pass (`pytest`), including end-to-end integration runs with a synthetic
+- **Tests:** 96 automated tests pass (`pytest`), including end-to-end integration runs with a synthetic
   camera and a local mock Telegram Bot API server.
 
 Limitations and notes:

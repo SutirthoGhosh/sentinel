@@ -39,7 +39,7 @@ class Settings:
     motion_enabled: bool = True
     motion_sensitivity: int = 55
     motion_min_area_percent: float = 0.6
-    motion_confirm_frames: int = 2
+    motion_confirm_frames: int = 5
     motion_cooldown_seconds: float = 10.0
     pre_roll_seconds: float = 3.0
     post_motion_seconds: float = 10.0

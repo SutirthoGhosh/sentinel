@@ -51,7 +51,9 @@ class SyntheticCamera:
     """Deterministic synthetic webcam used to test the whole pipeline.
 
     A static, textured background is shown unless ``motion`` is True, in which
-    case a large bright rectangle jumps to a new position on every frame.
+    case an upright figure-sized block walks smoothly across the frame (bouncing
+    at the edges) so it exercises figure shape, spatial overlap and continuous
+    movement just like a real person walking past the camera.
     Setting ``camera_off`` simulates an unplugged camera.
     """
 
@@ -67,6 +69,7 @@ class SyntheticCamera:
         self.max_concurrent_open = 0
         self._open_sources = 0
         self._phase = 0
+        self._x = 0.0
         self._next = None
         self._lock = threading.Lock()
         self._background = self._make_background()
@@ -90,13 +93,28 @@ class SyntheticCamera:
             p = self._phase if phase is None else phase
         frame = self._background.copy()
         if moving:
-            bw = int(self.width * 0.25 * self.motion_amount)
-            bh = int(self.height * 0.33 * self.motion_amount)
-            bw = max(12, bw)
-            bh = max(12, bh)
-            x = (p * 97) % max(1, self.width - bw)
-            y = (p * 53) % max(1, self.height - bh)
-            cv2.rectangle(frame, (x, y), (x + bw, y + bh), (250, 250, 250), -1)
+            # Upright walking figure (head, torso, alternating legs) moving
+            # smoothly ~6 px/frame at 480 px wide; shape changes every frame
+            # like a real person, so background subtraction keeps it.
+            amt = max(0.2, float(self.motion_amount))
+            bw = max(12, int(self.width * 0.0625 * amt))
+            bh = max(16, int(self.height * 0.217 * amt))
+            max_x = max(1, self.width - bw - 1)
+            x = self._x + max(2.0, self.width * 0.0125)
+            if x > max_x:
+                x = 0.0  # wrap to the left edge like a new person entering
+            self._x = x
+            xi = int(round(x))
+            yi = int(self.height * 0.39)
+            color = (245, 245, 245)
+            head = max(3, bw // 3)
+            cv2.ellipse(frame, (xi + bw // 2, yi - head), (head, head + 1), 0, 0, 360, color, -1)
+            cv2.rectangle(frame, (xi, yi), (xi + bw - 1, yi + bh), color, -1)
+            swing = max(2, bw // 4) if (p % 2) else -max(2, bw // 4)
+            leg_h = max(4, int(bh * 0.34))
+            leg_w = max(2, bw // 4)
+            cv2.rectangle(frame, (xi + 1, yi + bh), (xi + leg_w + swing, yi + bh + leg_h), color, -1)
+            cv2.rectangle(frame, (xi + bw - 1 - leg_w, yi + bh), (xi + bw - 2 - swing, yi + bh + leg_h), color, -1)
         return frame
 
     def factory(self, device: int, width: int, height: int, fps: int):
